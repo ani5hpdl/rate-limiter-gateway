@@ -1,55 +1,60 @@
 import { NextFunction, Request, Response } from "express";
+import fs from "fs";
+import path from "path";
 import { config } from "../config";
 import redis from "../redis/client";
 
-export const naiveFixedWindowLimiter = async (req: Request, res: Response, next: NextFunction) => {
+const luaScriptPath = path.join(__dirname,'../redis/scripts/fixedWindow.lua');
+const fixedWindowScript = fs.readFileSync(luaScriptPath,'utf8');
+
+export async function atomicRateLimiter(req: Request, res: Response, next: NextFunction) {
     const apiKey = req.headers['x-api-key'] as string;
 
-    if (!apiKey) { //Validate API Key Presence
+    if(!apiKey){
         return res.status(400).json({
-            error: 'Missing x-api-key header.'
+            error: 'Missing X-API-Key header'
         });
     }
 
-    const keyConfig = config.apiKeys[apiKey]; //Validate API Key validity
-    if (!keyConfig) {
+    const clientConfig = config.apiKeys[apiKey];
+    if(!clientConfig){
         return res.status(401).json({
-            error: 'Unauthorized API Key.'
+            error: "Unauthorized API Key"
         });
     }
 
-    const { limit, windowSec } = keyConfig;
+    const windowStart = Math.floor(Date.now() / 1000 / clientConfig.windowSec);
+    const redisKey = `rate:${apiKey}:${windowStart}`;
 
-    //Create a window key based on current epoch time divided by window size
-    const windowTimestamp = Math.floor(Date.now() / 1000 / windowSec);
-    const redisKey = `rate-limit:${apiKey}:${windowTimestamp}`;
+    try{
+        //Execute lua Script automatically on Redis
+        const result = (await redis.eval(
+            fixedWindowScript,
+            1,
+            redisKey,
+            clientConfig.limit,
+            clientConfig.windowSec
+        )) as number;
 
-    try {
-        // THE NAIVE RACE CONDITION BLOCK
-        //Step-1: Read Current count
-        const currentCountStr = await redis.get(redisKey);
-        const currentCount = currentCountStr ? parseInt(currentCountStr, 10) : 0;
+        //if result is 0, it means the limit is reached
 
-        //Step-2: Check limit in memory
-        if (currentCount >= limit) {
+        if(result === 0){
+            res.setHeader('X-RateLimit-Limit',clientConfig.limit)
+            res.setHeader('X-RateLimit-Remaining',0)
             return res.status(429).json({
-                error: 'Too many Requests',
-                message: 'Rate limit exceeded.'
+                error: "Too Many Request."
             });
         }
 
-        //Step-3: Increament count and set expiration if it's a new key 
-        //NOTE: These are seprate operations from the GET above!
-        await redis.incr(redisKey);
-        if (currentCount === 0) {
-            await redis.expire(redisKey, windowSec);
-        }
+        //Sucess Respose Headers
+        res.setHeader('X-RateLimit-Limit',clientConfig.limit)
+        res.setHeader('X-RateLimit-Remaining',Math.max(0,clientConfig.limit-result));
 
-        next();
-    } catch (err) {
-        console.error('Rate Limiter error', err);
+        return next();
+    }catch(err){
+        console.error('Atomic rate limiter error: ',err)
         return res.status(500).json({
-            error: "Internal server error in rate limiter"
+            error: "Internal Gateway Error."
         });
     }
-};
+}

@@ -2,14 +2,14 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import express from "express";
 import router from "../routes/dummyApi";
-import { naiveFixedWindowLimiter } from "../middleware/rateLimiter";
+import { atomicRateLimiter } from "../middleware/rateLimiter";
 import request from "supertest";
 import redis from "../redis/client";
 
 // Set up a test express app
 const app = express();
 app.use(express.json());
-app.use("/api", naiveFixedWindowLimiter, router);
+app.use("/api", atomicRateLimiter, router);
 
 describe("Rate Limiter Concurrency Test (Naive Implementation)", () => {
   const apiKey = "key-abc"; // Configured for limit: 100 in config.ts
@@ -42,8 +42,6 @@ describe("Rate Limiter Concurrency Test (Naive Implementation)", () => {
 
     // THE EXPECTATION FOR A CORRECT LIMITER:
     // Exactly 100 should succeed, and 100 should be blocked.
-    // THE REALITY OF THE NAIVE LIMITER:
-    // Success count will likely be 101 or higher because of the race condition!
     expect(successCount).toBe(allowedLimit);
   });
 });

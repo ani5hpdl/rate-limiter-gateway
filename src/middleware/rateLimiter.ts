@@ -39,20 +39,21 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
         //if result is 0, it means the limit is reached
 
         if(result === 0){
-            res.setHeader('X-RateLimit-Limit',clientConfig.limit)
-            res.setHeader('X-RateLimit-Remaining',0)
+            res.setHeader('X-RateLimit-Limit',clientConfig.limit);
+            res.setHeader('X-RateLimit-Remaining',0);
+            res.setHeader('Retry-After',clientConfig.windowSec)
             return res.status(429).json({
                 error: "Too Many Request."
             });
         }
 
         //Sucess Respose Headers
-        res.setHeader('X-RateLimit-Limit',clientConfig.limit)
+        res.setHeader('X-RateLimit-Limit',clientConfig.limit);
         res.setHeader('X-RateLimit-Remaining',Math.max(0,clientConfig.limit-result));
 
         return next();
     }catch(err){
-        console.error('Atomic rate limiter error: ',err)
+        console.error('Atomic rate limiter error: ',err);
         return res.status(500).json({
             error: "Internal Gateway Error."
         });

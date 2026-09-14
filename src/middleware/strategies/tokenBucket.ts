@@ -42,6 +42,8 @@ export async function tokenBucketLimiter(
         res.setHeader('X-RateLimit-Remaining', Math.floor(remainingTokens));
 
         if (allowed === 0) {
+            //Calculate exact second needed to wait for at least 1 token to refill
+            const secondsToWait = Math.ceil((1-remainingTokens)/ clientConfig.refillRate)
             res.setHeader('Retry-After', Math.ceil(1 / clientConfig.refillRate));
             return res.status(429).json({
                 error: "Too many Requests (Token Bucket Exceeded)"

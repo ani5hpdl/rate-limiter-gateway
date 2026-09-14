@@ -10,5 +10,5 @@ app.use(express.json());
 app.use("/api", atomicRateLimiter, router);
 
 app.listen(PORT, () => {
-  console.log(`Gateway running on http://localhost:${PORT}`);
+  console.log(`Gateway running on port ${PORT}`);
 });

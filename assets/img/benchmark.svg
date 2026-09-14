@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 430" font-family="Segoe UI, -apple-system, Roboto, Helvetica, Arial, sans-serif">
+  <rect x="0" y="0" width="860" height="430" rx="16" fill="#f8fafc"></rect>
+
+  <text x="430" y="34" text-anchor="middle" font-size="16" font-weight="700" fill="#0f172a">Benchmark — autocannon · 10 connections · 10 s</text>
+  <text x="430" y="54" text-anchor="middle" font-size="12" fill="#475569">local Redis 7 (Docker) · single gateway instance · Node 22</text>
+
+  <!-- Left panel: throughput -->
+  <rect x="30" y="80" width="380" height="300" rx="12" fill="#ffffff" stroke="#e2e8f0"></rect>
+  <text x="45" y="108" font-size="13.5" font-weight="700" fill="#0f172a">Throughput (req/s)</text>
+
+  <text x="45" y="131" font-size="12" fill="#64748b">Baseline — no limiter</text>
+  <rect x="45" y="139" width="240" height="38" rx="6" fill="#cbd5e1"></rect>
+  <text x="300" y="164" font-size="12.5" font-weight="700" fill="#0f172a">11,058</text>
+
+  <text x="45" y="204" font-size="12" fill="#64748b">Gateway + Redis</text>
+  <rect x="45" y="212" width="142" height="38" rx="6" fill="#6366f1"></rect>
+  <text x="300" y="237" font-size="12.5" font-weight="700" fill="#0f172a">6,569</text>
+
+  <text x="220" y="368" text-anchor="middle" font-size="11" fill="#64748b">sustains ~6.5k req/s while enforcing limits</text>
+
+  <!-- Right panel: latency -->
+  <rect x="450" y="80" width="380" height="300" rx="12" fill="#ffffff" stroke="#e2e8f0"></rect>
+  <text x="465" y="108" font-size="13.5" font-weight="700" fill="#0f172a">Latency (ms) — lower is better</text>
+
+  <circle cx="672" cy="98" r="5" fill="#cbd5e1"></circle>
+  <text x="684" y="102" font-size="11" fill="#64748b">Baseline</text>
+  <circle cx="752" cy="98" r="5" fill="#6366f1"></circle>
+  <text x="764" y="102" font-size="11" fill="#64748b">Gateway</text>
+
+  <line x1="465" y1="345" x2="820" y2="345" stroke="#cbd5e1" stroke-width="1.5"></line>
+  <line x1="465" y1="291" x2="820" y2="291" stroke="#e2e8f0" stroke-width="1"></line>
+  <line x1="465" y1="237" x2="820" y2="237" stroke="#e2e8f0" stroke-width="1"></line>
+  <line x1="465" y1="183" x2="820" y2="183" stroke="#e2e8f0" stroke-width="1"></line>
+  <line x1="465" y1="130" x2="820" y2="130" stroke="#e2e8f0" stroke-width="1"></line>
+
+  <text x="465" y="285" font-size="11" fill="#94a3b8">1 ms</text>
+  <text x="465" y="231" font-size="11" fill="#94a3b8">2 ms</text>
+  <text x="465" y="177" font-size="11" fill="#94a3b8">3 ms</text>
+  <text x="465" y="124" font-size="11" fill="#94a3b8">4 ms</text>
+
+  <!-- p50 -->
+  <rect x="542" y="319" width="36" height="26" rx="4" fill="#cbd5e1"></rect>
+  <text x="560" y="312" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">0.49</text>
+  <rect x="622" y="294" width="36" height="51" rx="4" fill="#6366f1"></rect>
+  <text x="640" y="287" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">0.96</text>
+
+  <!-- p99 -->
+  <rect x="682" y="184" width="36" height="161" rx="4" fill="#cbd5e1"></rect>
+  <text x="700" y="177" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">3.0</text>
+  <rect x="762" y="130" width="36" height="215" rx="4" fill="#6366f1"></rect>
+  <text x="780" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">4.0</text>
+
+  <text x="600" y="366" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">p50</text>
+  <text x="740" y="366" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">p99</text>
+
+  <text x="640" y="400" text-anchor="middle" font-size="11" fill="#64748b">overhead ≈ +0.5 ms at p50 — both remain sub-2 ms</text>
+</svg>

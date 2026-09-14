@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "tsc",
+    "prebuild": "node scripts/clean.cjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.cjs",
     "start": "node dist/server.js",
+    "prestart": "npm run build",
     "dev": "tsx watch src/server.ts",
     "test": "vitest"
   },

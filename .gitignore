@@ -23,3 +23,8 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+# Compiled output (paranoia; build emits to dist/)
+*.js
+*.js.map
+*.d.ts
+*.d.ts.map

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express, { Application } from "express";
 import router from "./routes/dummyApi";
 import { atomicRateLimiter } from "./middleware/rateLimiter";

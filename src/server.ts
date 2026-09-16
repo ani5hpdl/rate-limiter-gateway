@@ -6,6 +6,9 @@ import { atomicRateLimiter } from "./middleware/rateLimiter";
 const app: Application = express();
 const PORT = process.env.PORT || 3000;
 
+// Trust the first proxy hop (Railway, Render, Nginx, etc.)
+app.set('trust proxy', 1);
+
 app.use(express.json());
 
 app.use("/api", atomicRateLimiter, router);

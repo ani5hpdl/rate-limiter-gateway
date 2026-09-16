@@ -9,6 +9,7 @@ const fixedWindowScript = fs.readFileSync(luaScriptPath,'utf8');
 
 export async function atomicRateLimiter(req: Request, res: Response, next: NextFunction) {
     const apiKey = req.headers['x-api-key'] as string;
+    const clientIp = req.ip || 'unknown-ip';
 
     if(!apiKey){
         return res.status(400).json({
@@ -24,21 +25,24 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
     }
 
     const windowStart = Math.floor(Date.now() / 1000 / clientConfig.windowSec);
-    const redisKey = `rate:${apiKey}:${windowStart}`;
+    const keyRedisKey = `rate:key:${apiKey}:${windowStart}`;
+    const ipRedisKey = `rate:ip:${clientIp}:${windowStart}`;
+
+    const ipLimit = 20;
 
     try{
         //Execute lua Script automatically on Redis
-        const result = (await redis.eval(
+        const keyResult = (await redis.eval(
             fixedWindowScript,
             1,
-            redisKey,
+            keyRedisKey,
             clientConfig.limit,
             clientConfig.windowSec
         )) as number;
 
         //if result is 0, it means the limit is reached
 
-        if(result === 0){
+        if(keyResult === 0){
             res.setHeader('X-RateLimit-Limit',clientConfig.limit);
             res.setHeader('X-RateLimit-Remaining',0);
             res.setHeader('Retry-After',clientConfig.windowSec)
@@ -47,9 +51,28 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
             });
         }
 
+        //Execute Ip Based Rate Limit Check
+        const ipResult = (await redis.eval(
+            fixedWindowScript,
+            1,
+            ipRedisKey,
+            ipLimit,
+            clientConfig.windowSec
+        )) as number;
+
+        if(ipResult === 0){
+            res.setHeader('X-RateLimit-Limit-IP',ipLimit);
+            res.setHeader('X-RateLimit-Remaining-IP', 0);
+            res.setHeader('Retry-After', clientConfig.windowSec);
+            return res.status(429).json({ error: "Too Many Requests (IP Limit Exceeded)" });
+        }
+
         //Sucess Respose Headers
         res.setHeader('X-RateLimit-Limit',clientConfig.limit);
-        res.setHeader('X-RateLimit-Remaining',Math.max(0,clientConfig.limit-result));
+        res.setHeader('X-RateLimit-Remaining',Math.max(0,clientConfig.limit-keyResult));
+
+        res.setHeader('X-RateLimit-Limit-IP', ipLimit);
+        res.setHeader('X-RateLimit-Remaining-IP', Math.max(0, ipLimit - ipResult));
 
         return next();
     }catch(err){

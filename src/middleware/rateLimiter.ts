@@ -1,8 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
-import { config } from "../config";
+import { config, IP_LIMIT } from "../config";
 import redis from "../redis/client";
+import { getSampleWindowStart } from "../services/traffic";
 
 const luaScriptPath = path.join(__dirname,'../redis/scripts/fixedWindow.lua');
 const fixedWindowScript = fs.readFileSync(luaScriptPath,'utf8');
@@ -27,17 +28,21 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
     const windowStart = Math.floor(Date.now() / 1000 / clientConfig.windowSec);
     const keyRedisKey = `rate:key:${apiKey}:${windowStart}`;
     const ipRedisKey = `rate:ip:${clientIp}:${windowStart}`;
-
-    const ipLimit = 20;
+    const sampleWindowStart = getSampleWindowStart();
+    const reqSampleKey = `sample:req:${sampleWindowStart}`;
+    const blockSampleKey = `sample:block:${sampleWindowStart}`;
 
     try{
         //Execute lua Script automatically on Redis
         const keyResult = (await redis.eval(
             fixedWindowScript,
-            1,
+            3,
             keyRedisKey,
+            reqSampleKey,
+            blockSampleKey,
             clientConfig.limit,
-            clientConfig.windowSec
+            clientConfig.windowSec,
+            1
         )) as number;
 
         //if result is 0, it means the limit is reached
@@ -54,14 +59,17 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
         //Execute Ip Based Rate Limit Check
         const ipResult = (await redis.eval(
             fixedWindowScript,
-            1,
+            3,
             ipRedisKey,
-            ipLimit,
-            clientConfig.windowSec
+            reqSampleKey,
+            blockSampleKey,
+            IP_LIMIT,
+            clientConfig.windowSec,
+            0
         )) as number;
 
         if(ipResult === 0){
-            res.setHeader('X-RateLimit-Limit-IP',ipLimit);
+            res.setHeader('X-RateLimit-Limit-IP',IP_LIMIT);
             res.setHeader('X-RateLimit-Remaining-IP', 0);
             res.setHeader('Retry-After', clientConfig.windowSec);
             return res.status(429).json({ error: "Too Many Requests (IP Limit Exceeded)" });
@@ -71,8 +79,8 @@ export async function atomicRateLimiter(req: Request, res: Response, next: NextF
         res.setHeader('X-RateLimit-Limit',clientConfig.limit);
         res.setHeader('X-RateLimit-Remaining',Math.max(0,clientConfig.limit-keyResult));
 
-        res.setHeader('X-RateLimit-Limit-IP', ipLimit);
-        res.setHeader('X-RateLimit-Remaining-IP', Math.max(0, ipLimit - ipResult));
+        res.setHeader('X-RateLimit-Limit-IP', IP_LIMIT);
+        res.setHeader('X-RateLimit-Remaining-IP', Math.max(0, IP_LIMIT - ipResult));
 
         return next();
     }catch(err){

@@ -12,9 +12,9 @@ Distributed rate limiting for Node.js/Express. Every request's limit check and c
 [![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Vitest](https://img.shields.io/badge/Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Benchmarked](https://img.shields.io/badge/benchmarked-autocannon-6E9F18)](https://github.com/mcollina/autocannon)
-[![Deployed](https://img.shields.io/badge/deployed-Railway-7e3ab4?logo=railway&logoColor=white)](https://rate-limiter-gateway-production-a529.up.railway.app/)
+[![Deployed](https://img.shields.io/badge/deployed-Railway-7e3ab4?logo=railway&logoColor=white)](https://ratelimiter.anishpoudel635.com.np)
 
-**Live demo:** https://rate-limiter-gateway-production-a529.up.railway.app/
+**Live demo:** https://ratelimiter.anishpoudel635.com.np
 
 </div>
 
@@ -146,6 +146,8 @@ Each key is a hash of `tokens` + `lastRefill`. Tokens refill continuously at `R`
 ---
 
 ## API Reference
+
+Interactive API docs: `GET /docs` (Swagger UI, with examples and "Try it out") · Raw spec: `GET /docs.json`.
 
 ### `GET /api/data`
 
@@ -283,9 +285,10 @@ for ($i = 0; $i -lt 110; $i++) { curl.exe -s -o NUL -w "%{http_code}`n" -H "x-ap
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `REDIS_URL` | Full Redis connection string (preferred; Railway injects this) | — |
+| `REDIS_URL` | Full Redis connection string (preferred; Railway injects this) | �?" |
 | `REDIS_HOST` / `REDIS_PORT` | Fallback connection | `localhost` / `6379` |
 | `PORT` | Gateway listen port | `3000` |
+| `ADMIN_SECRET` | Secret required by protected `/admin/*` endpoints via `X-Admin-Key` | �?" |
 
 ### Per-key limits (`src/config.ts`)
 
@@ -328,7 +331,9 @@ rate-limiter-gateway/
 │   ├── clean.cjs               # wipes dist/
 │   └── copy-assets.cjs         # copies .lua scripts into dist/redis/scripts/
 ├── src/
-│   ├── server.ts               # Express wiring: app.use("/api", limiter, router)
+│   ├── server.ts               # Express app: Swagger (/docs), /api (rate-limited), /admin
+?   ??? docs/
+?   ?   ??? openapi.ts          # OpenAPI spec served by Swagger UI
 │   ├── config.ts               # per-API-key limits (limit, windowSec)
 │   ├── middleware/
 │   │   ├── rateLimiter.ts      # fixed-window atomic middleware (active)
@@ -369,7 +374,7 @@ The gateway is deploy-ready for platforms like **Railway**, which inject `REDIS_
 2. `npm run build` then `npm start` (the build step copies the `.lua` scripts into `dist/`).
 3. Scale horizontally — every instance points at the same Redis and enforces the same limits.
 
-**Live demo:** https://rate-limiter-gateway-production-a529.up.railway.app/
+**Live demo:** https://ratelimiter.anishpoudel635.com.np
 
 ---
 
